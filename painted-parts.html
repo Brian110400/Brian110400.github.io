@@ -234,6 +234,157 @@ footer .wrap{max-width:1180px}
   </div>
 </div></section>
 
+<!-- ============================================================
+  First Choice Painted Parts — Instant VIN Quote widget (Route C, client-side)
+  Paste this whole block into painted-parts.html. No backend needed:
+  VIN is decoded in the browser via NHTSA vPIC, priced instantly with the
+  locked tier rules, and the quote is emailed to the shop through the site's
+  existing FormSubmit channel (firstchoice61010@gmail.com). The shop then
+  creates the Wave invoice from the emailed packet (Brian approves sends).
+  ============================================================ -->
+<section id="fc-vin-quote" style="max-width:680px;margin:2rem auto;padding:0 1rem;font-family:inherit;">
+  <style>
+    #fc-vin-quote .fcv-card{background:#111827;color:#fff;border-radius:16px;padding:20px;margin-bottom:16px}
+    #fc-vin-quote .fcv-form{background:#fff;color:#111;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+    #fc-vin-quote label.fc{font-weight:700;display:block;margin:14px 0 6px}
+    #fc-vin-quote input[type=text],#fc-vin-quote input[type=email],#fc-vin-quote input[type=tel]{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:12px;margin:4px 0}
+    #fc-vin-quote .fcv-row{display:flex;gap:8px;flex-wrap:wrap}
+    #fc-vin-quote .fcv-opt{border:1px solid #d1d5db;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+    #fc-vin-quote .fcv-opt input{margin-right:6px}
+    #fc-vin-quote button{background:#fbbf24;border:0;border-radius:12px;padding:16px;width:100%;font-weight:800;font-size:1.05rem;cursor:pointer;margin-top:16px}
+    #fc-vin-quote .fcv-err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:10px;margin-top:12px}
+    #fc-vin-quote .fcv-result{display:none;background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,.12);margin-top:16px;color:#111}
+    #fc-vin-quote .fcv-line{display:flex;justify-content:space-between;padding:3px 0}
+    #fc-vin-quote .fcv-total{border-top:2px solid #111;margin-top:6px;padding-top:8px;font-weight:800;font-size:1.1rem}
+  </style>
+  <div class="fcv-card">
+    <h2 style="margin:0 0 6px">Instant VIN Quote — Painted Bumper Covers</h2>
+    <p style="margin:2px 0;font-weight:700;color:#fcd34d">Painted &amp; Shipped Unfolded in 3 Business Days — $0 Unfolded Upcharge</p>
+    <p style="margin:2px 0;color:#d1d5db">Verified to Your Exact Factory VIN Paint Code · CAPA Certified parts standard</p>
+  </div>
+  <form class="fcv-form" id="fcvForm" novalidate>
+    <label class="fc" for="fcvVin">17-Character VIN *</label>
+    <input type="text" id="fcvVin" maxlength="17" autocomplete="off" placeholder="e.g. 1HGCM82633A004352" style="text-transform:uppercase;letter-spacing:.08em">
+    <div id="fcvVinMsg" style="font-size:.85rem;color:#6b7280">0 / 17 — on your dash (driver side) or driver door jamb. VINs never contain I, O or Q.</div>
+
+    <label class="fc">Bumper Position</label>
+    <div class="fcv-row">
+      <label class="fcv-opt"><input type="radio" name="fcvPos" value="Front Bumper Cover" checked>Front Bumper Cover</label>
+      <label class="fcv-opt"><input type="radio" name="fcvPos" value="Rear Bumper Cover">Rear Bumper Cover</label>
+    </div>
+
+    <label class="fc">Factory Paint Finish</label>
+    <div class="fcv-row">
+      <label class="fcv-opt"><input type="radio" name="fcvFinish" value="solid" checked>Standard Solid / Gloss +$0</label>
+      <label class="fcv-opt"><input type="radio" name="fcvFinish" value="metallic">Metallic +$25</label>
+      <label class="fcv-opt"><input type="radio" name="fcvFinish" value="pearl">Pearl / Tri-Coat +$75</label>
+    </div>
+
+    <label class="fc">Delivery Method</label>
+    <div class="fcv-row">
+      <label class="fcv-opt"><input type="radio" name="fcvDel" value="shipping" checked>Unfolded Insured Freight — $125</label>
+      <label class="fcv-opt"><input type="radio" name="fcvDel" value="pickup">Free Local Pickup — South Carolina (Ready in 3 Business Days) — $0</label>
+    </div>
+
+    <label class="fc" for="fcvName">Full Name *</label>
+    <input type="text" id="fcvName" autocomplete="name">
+    <label class="fc" for="fcvEmail">Email *</label>
+    <input type="email" id="fcvEmail" autocomplete="email">
+    <label class="fc" for="fcvPhone">Mobile Phone (for SMS updates) *</label>
+    <input type="tel" id="fcvPhone" autocomplete="tel">
+    <div id="fcvShip">
+      <label class="fc" for="fcvAddr">Shipping Address *</label>
+      <input type="text" id="fcvAddr" placeholder="Street address" autocomplete="street-address">
+      <div class="fcv-row">
+        <input type="text" id="fcvCity" placeholder="City *" style="flex:2">
+        <input type="text" id="fcvState" placeholder="State *" maxlength="2" style="flex:1">
+        <input type="text" id="fcvZip" placeholder="ZIP *" inputmode="numeric" style="flex:1">
+      </div>
+    </div>
+    <div class="fcv-err" id="fcvErr"></div>
+    <button type="submit" id="fcvBtn">Get My Instant Price</button>
+    <p style="font-size:.8rem;color:#6b7280;text-align:center">Custom-painted parts are final sale. Your part is ordered &amp; painted only after your Wave invoice is paid in full — most orders ship within 3 business days.</p>
+  </form>
+  <div class="fcv-result" id="fcvResult"></div>
+<script>
+(function(){
+  var VIN_RE=/^[A-HJ-NPR-Z0-9]{17}$/;
+  var FINISH={solid:{label:"Standard Solid / Gloss",up:0},metallic:{label:"Metallic Finish",up:25},pearl:{label:"Pearl / Tri-Coat Finish",up:75}};
+  var TIER={1:165,2:215,3:265};
+  var LUX=["MERCEDES-BENZ","BMW","AUDI","LEXUS","PORSCHE","LAND ROVER","JAGUAR","MASERATI","BENTLEY","ROLLS-ROYCE","FERRARI","LAMBORGHINI","ASTON MARTIN","ALFA ROMEO","GENESIS","LINCOLN","CADILLAC","ACURA","INFINITI","VOLVO","TESLA","RIVIAN","LUCID","MCLAREN","LOTUS"];
+  var SENSOR=["PLATINUM","LIMITED","DENALI","KING RANCH","LARAMIE","TOURING","ELITE","CALLIGRAPHY","ULTIMATE","SIGNATURE","RESERVE"];
+  var FULLSUV=["TAHOE","SUBURBAN","EXPEDITION","YUKON","ESCALADE","SEQUOIA","ARMADA","WAGONEER","GRAND CHEROKEE L","NAVIGATOR"];
+  function $(id){return document.getElementById(id)}
+  function money(n){return "$"+Number(n).toFixed(2)}
+  function classify(v){
+    var make=(v.make||"").toUpperCase(),model=(v.model||"").toUpperCase(),trim=(v.trim||"").toUpperCase(),body=(v.bodyClass||"").toUpperCase();
+    if(LUX.indexOf(make)>-1)return{tier:null,reason:"Luxury make — manual fitment verification"};
+    for(var i=0;i<SENSOR.length;i++)if(trim.indexOf(SENSOR[i])>-1)return{tier:null,reason:"Sensor-heavy trim — manual fitment verification"};
+    if(body.indexOf("PICKUP")>-1||body.indexOf("TRUCK")>-1)return{tier:3};
+    for(var j=0;j<FULLSUV.length;j++)if(model.indexOf(FULLSUV[j])>-1)return{tier:3};
+    if(body.indexOf("SPORT UTILITY")>-1||body.indexOf("SUV")>-1||body.indexOf("CROSSOVER")>-1||body.indexOf("MINIVAN")>-1||body.indexOf("VAN")>-1)return{tier:2};
+    if(body.indexOf("SEDAN")>-1||body.indexOf("COUPE")>-1||body.indexOf("HATCHBACK")>-1||body.indexOf("CONVERTIBLE")>-1||body.indexOf("WAGON")>-1)return{tier:1};
+    return{tier:null,reason:"Unrecognized body class — manual verification"};
+  }
+  $("fcvVin").addEventListener("input",function(){
+    this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    var bad=/[IOQ]/.test(this.value);
+    $("fcvVinMsg").textContent=this.value.length+" / 17"+(bad?" — VINs never contain I, O or Q. Check those characters.":"");
+    $("fcvVinMsg").style.color=(this.value.length===17&&!bad)?"#15803d":(bad?"#dc2626":"#6b7280");
+  });
+  document.querySelectorAll('input[name="fcvDel"]').forEach(function(r){r.addEventListener("change",function(){
+    $("fcvShip").style.display=document.querySelector('input[name="fcvDel"]:checked').value==="pickup"?"none":"";
+  })});
+  $("fcvForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var err=$("fcvErr");err.style.display="none";
+    function fail(m){err.textContent=m;err.style.display="block";err.scrollIntoView({behavior:"smooth"})}
+    var vin=$("fcvVin").value.trim();
+    if(!VIN_RE.test(vin))return fail("Enter a valid 17-character VIN (no I, O or Q).");
+    var pos=document.querySelector('input[name="fcvPos"]:checked').value;
+    var fin=document.querySelector('input[name="fcvFinish"]:checked').value;
+    var del=document.querySelector('input[name="fcvDel"]:checked').value;
+    var name=$("fcvName").value.trim(),email=$("fcvEmail").value.trim(),phone=$("fcvPhone").value.trim();
+    if(!name||!email||!phone)return fail("Name, email and mobile phone are required.");
+    var addr={address1:$("fcvAddr").value.trim(),city:$("fcvCity").value.trim(),state:$("fcvState").value.trim().toUpperCase(),zip:$("fcvZip").value.trim()};
+    if(del==="shipping"&&(!addr.address1||!addr.city||!addr.zip))return fail("A shipping address is required when shipping is selected.");
+    var btn=$("fcvBtn");btn.disabled=true;btn.textContent="Decoding your VIN…";
+    fetch("https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/"+encodeURIComponent(vin)+"?format=json")
+      .then(function(r){if(!r.ok)throw new Error("decoder");return r.json()})
+      .then(function(data){
+        var row=data&&data.Results&&data.Results[0];
+        if(!row||!row.Make||!row.ModelYear)throw new Error("undecodable");
+        var vehicle={year:row.ModelYear,make:row.Make,model:row.Model,trim:row.Trim||row.Series||"",bodyClass:row.BodyClass||""};
+        var cls=classify(vehicle),res=$("fcvResult");res.style.display="block";
+        var payload={_subject:"Instant VIN Quote — "+vehicle.year+" "+vehicle.make+" "+vehicle.model+" "+pos,
+          _template:"table",VIN:vin,Vehicle:vehicle.year+" "+vehicle.make+" "+vehicle.model+" "+vehicle.trim,
+          Bumper:pos,Finish:FINISH[fin].label,Delivery:del,Name:name,Email:email,Phone:phone,
+          ShipTo:del==="shipping"?(addr.address1+", "+addr.city+", "+addr.state+" "+addr.zip):"Local pickup"};
+        if(!cls.tier){
+          payload.Type="MANUAL VERIFICATION — "+cls.reason;
+          res.innerHTML="<h3 style='margin-top:0'>We've got it — quick fitment check needed</h3><p>Your <b>"+vehicle.year+" "+vehicle.make+" "+vehicle.model+"</b> needs a hands-on fitment verification before we take payment — that protects you from getting the wrong cover.</p><p><b>We'll text your payment link within 15 minutes during shop hours (Mon–Fri 9–5, Sat 9–12 ET).</b></p>";
+        }else{
+          var part=TIER[cls.tier],paint=250+FINISH[fin].up,ship=del==="pickup"?0:125,total=part+paint+ship;
+          payload.Type="INSTANT QUOTE — Wave invoice packet";
+          payload.Part=money(part);payload.Paint=money(paint);payload.Shipping=money(ship);payload.Total=money(total);
+          res.innerHTML="<h3 style='margin-top:0'>Painted-to-Match "+vehicle.year+" "+vehicle.make+" "+vehicle.model+" "+pos+" ("+FINISH[fin].label+")</h3>"+
+            "<div class='fcv-line'><span>CAPA Bumper Cover (Part)</span><b>"+money(part)+"</b></div>"+
+            "<div class='fcv-line'><span>Paint &amp; Refinish</span><b>"+money(paint)+"</b></div>"+
+            "<div class='fcv-line'><span>Shipping</span><b>"+money(ship)+"</b></div>"+
+            "<div class='fcv-line fcv-total'><span>Total Out-the-Door</span><span>"+money(total)+"</span></div>"+
+            "<p style='background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px'><b>Your price is locked in.</b> We're preparing your secure Wave invoice now — it'll arrive by email and text shortly. Your part is ordered &amp; painted as soon as it's paid in full, and ready in 3 business days.</p>";
+        }
+        res.scrollIntoView({behavior:"smooth"});
+        // Send the quote packet to the shop via the site's existing FormSubmit channel.
+        fetch("https://formsubmit.co/ajax/firstchoice61010@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)}).catch(function(){});
+      })
+      .catch(function(ex){fail(ex.message==="undecodable"?"That VIN could not be decoded. Check all 17 characters and try again.":"The VIN decoder is unavailable right now — please try again in a moment, or email firstchoice61010@gmail.com.")})
+      .finally(function(){btn.disabled=false;btn.textContent="Get My Instant Price"});
+  });
+})();
+</script>
+</section>
+
 <section id="order"><div class="wrap">
   <div id="shopBanner" style="display:none;background:#fdf3f3;border:2px solid var(--red);border-radius:14px;padding:16px 20px;margin-bottom:20px;font-size:1rem"></div>
 <div class="wizard" id="wizard">
