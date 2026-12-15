@@ -292,19 +292,19 @@ footer .wrap{max-width:1180px}
     <div class="fch-card">
       <h3>Compact &amp; Midsize Sedans</h3>
       <p class="fch-eg">e.g., Honda Civic, Toyota Camry, Nissan Altima</p>
-      <p class="fch-range">~$445 – $565</p>
+      <p class="fch-range">~$540 – $615 shipped</p>
       <p>Includes CAPA-certified front/rear cover + custom VIN paint ($250 base) + unfolded insured shipping (+$25 metallic / +$75 pearl/tri-coat).</p>
     </div>
     <div class="fch-card">
       <h3>Compact &amp; Midsize SUVs / Crossovers</h3>
       <p class="fch-eg">e.g., Honda CR-V, Toyota RAV4, Ford Escape</p>
-      <p class="fch-range">~$495 – $645</p>
+      <p class="fch-range">~$590 – $665 shipped</p>
       <p>Includes CAPA-certified bumper cover + custom VIN paint + unfolded insured shipping.</p>
     </div>
     <div class="fch-card">
       <h3>Full-Size Pickup Trucks</h3>
       <p class="fch-eg">e.g., Ford F-150, Chevy Silverado, Ram 1500</p>
-      <p class="fch-range">~$545 – $725</p>
+      <p class="fch-range">~$640 – $715 shipped</p>
       <p>Includes CAPA-certified upper/full bumper cover + custom VIN paint + unfolded insured shipping.</p>
     </div>
     <div class="fch-card">
@@ -316,6 +316,14 @@ footer .wrap{max-width:1180px}
   <p class="fch-note">Sample out-the-door ranges — exact totals vary by vehicle model, sensor cutouts, and shipping zone. Enter your VIN below for your exact price.</p>
 </section>
 
+<!-- ============================================================
+  First Choice Painted Parts — Instant VIN Quote widget (Route C, client-side)
+  Paste this whole block into painted-parts.html. No backend needed:
+  VIN is decoded in the browser via NHTSA vPIC, priced instantly with the
+  locked tier rules, and the quote is emailed to the shop through the site's
+  existing FormSubmit channel (firstchoice61010@gmail.com). The shop then
+  creates the Wave invoice from the emailed packet (Brian approves sends).
+  ============================================================ -->
 <section id="fc-vin-quote" style="max-width:680px;margin:2rem auto;padding:0 1rem;font-family:inherit;">
   <style>
     #fc-vin-quote .fcv-card{background:#111827;color:#fff;border-radius:16px;padding:20px;margin-bottom:16px}
@@ -366,6 +374,8 @@ footer .wrap{max-width:1180px}
     <input type="email" id="fcvEmail" autocomplete="email">
     <label class="fc" for="fcvPhone">Mobile Phone (for SMS updates) *</label>
     <input type="tel" id="fcvPhone" autocomplete="tel">
+    <label class="fc" for="fcvColor">Exterior Color / Paint Code (if known)</label>
+    <input type="text" id="fcvColor" placeholder="e.g. Sonic Grey Pearl — code on driver door jamb label">
     <div id="fcvShip">
       <label class="fc" for="fcvAddr">Shipping Address *</label>
       <input type="text" id="fcvAddr" placeholder="Street address" autocomplete="street-address">
@@ -418,7 +428,7 @@ footer .wrap{max-width:1180px}
     var pos=document.querySelector('input[name="fcvPos"]:checked').value;
     var fin=document.querySelector('input[name="fcvFinish"]:checked').value;
     var del=document.querySelector('input[name="fcvDel"]:checked').value;
-    var name=$("fcvName").value.trim(),email=$("fcvEmail").value.trim(),phone=$("fcvPhone").value.trim();
+    var name=$("fcvName").value.trim(),email=$("fcvEmail").value.trim(),phone=$("fcvPhone").value.trim(),color=$("fcvColor").value.trim();
     if(!name||!email||!phone)return fail("Name, email and mobile phone are required.");
     var addr={address1:$("fcvAddr").value.trim(),city:$("fcvCity").value.trim(),state:$("fcvState").value.trim().toUpperCase(),zip:$("fcvZip").value.trim()};
     if(del==="shipping"&&(!addr.address1||!addr.city||!addr.zip))return fail("A shipping address is required when shipping is selected.");
@@ -431,7 +441,7 @@ footer .wrap{max-width:1180px}
         var vehicle={year:row.ModelYear,make:row.Make,model:row.Model,trim:row.Trim||row.Series||"",bodyClass:row.BodyClass||""};
         var cls=classify(vehicle),res=$("fcvResult");res.style.display="block";
         var payload={_subject:"Instant VIN Quote — "+vehicle.year+" "+vehicle.make+" "+vehicle.model+" "+pos,
-          _template:"table",VIN:vin,Vehicle:vehicle.year+" "+vehicle.make+" "+vehicle.model+" "+vehicle.trim,
+          _template:"table",_replyto:email,VIN:vin,ColorPaintCode:color||"Not provided — confirm with customer before mixing",Vehicle:vehicle.year+" "+vehicle.make+" "+vehicle.model+" "+vehicle.trim,
           Bumper:pos,Finish:FINISH[fin].label,Delivery:del,Name:name,Email:email,Phone:phone,
           ShipTo:del==="shipping"?(addr.address1+", "+addr.city+", "+addr.state+" "+addr.zip):"Local pickup"};
         if(!cls.tier){
@@ -450,7 +460,9 @@ footer .wrap{max-width:1180px}
         }
         res.scrollIntoView({behavior:"smooth"});
         // Send the quote packet to the shop via the site's existing FormSubmit channel.
-        fetch("https://formsubmit.co/ajax/firstchoice61010@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)}).catch(function(){});
+        fetch("https://formsubmit.co/ajax/firstchoice61010@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)})
+          .then(function(r){if(!r.ok)throw new Error("send")})
+          .catch(function(){res.innerHTML+="<p style='background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px'><b>We could not send your quote to the shop automatically.</b> Please email your VIN and the price above to firstchoice61010@gmail.com so we can lock it in.</p>";});
       })
       .catch(function(ex){fail(ex.message==="undecodable"?"That VIN could not be decoded. Check all 17 characters and try again.":"The VIN decoder is unavailable right now — please try again in a moment, or email firstchoice61010@gmail.com.")})
       .finally(function(){btn.disabled=false;btn.textContent="Get My Instant Price"});
